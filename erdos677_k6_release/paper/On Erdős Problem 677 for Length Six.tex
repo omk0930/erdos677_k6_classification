@@ -1,0 +1,770 @@
+\documentclass[11pt]{amsart}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,multirow}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+% Standard Cyrillic Sha symbol
+\DeclareFontFamily{U}{wncy}{}
+\DeclareFontShape{U}{wncy}{m}{n}{<->wncyr10}{}
+\DeclareSymbolFont{mcy}{U}{wncy}{m}{n}
+\DeclareMathSymbol{\Sha}{\mathord}{mcy}{"58}
+
+% Page geometry appropriate for amsart / Mathematics of Computation preprints
+\setlength{\textwidth}{6.2in}
+\setlength{\textheight}{8.6in}
+\setlength{\oddsidemargin}{0.15in}
+\setlength{\evensidemargin}{0.15in}
+\setlength{\topmargin}{0.0in}
+
+\numberwithin{equation}{section}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\QQ}{\mathbb{Q}}
+\newcommand{\ZZ}{\mathbb{Z}}
+\newcommand{\RR}{\mathbb{R}}
+\newcommand{\CC}{\mathbb{C}}
+\newcommand{\NN}{\mathbb{N}}
+\newcommand{\FF}{\mathbb{F}}
+\newcommand{\OO}{\mathcal{O}}
+\newcommand{\Cl}{\operatorname{Cl}}
+\newcommand{\Sel}{\operatorname{Sel}}
+\newcommand{\Res}{\operatorname{Res}}
+\newcommand{\lcm}{\operatorname{lcm}}
+\newcommand{\rank}{\operatorname{rank}}
+\newcommand{\Area}{\operatorname{Area}}
+\newcommand{\hhat}{\hat{h}}
+\newcommand{\disc}{\operatorname{disc}}
+
+\title[Erd\H{o}s Problem 677 for Length Six]{On Erd\H{o}s Problem 677 for Length Six:\\ Integral Points on Four Rank-Three Cubic Curves}
+
+\author{Shengzu Zhang}
+\address{Lanzhou University, Lanzhou, China}
+\email{zhangshz2025@lzu.edu.cn}
+
+\subjclass[2020]{Primary 11D25, 11G05; Secondary 11Y50, 11A05}
+
+\keywords{Erd\H{o}s Problem 677, least common multiple of consecutive integers, integral points on elliptic curves, unconditional $2$-descent, linear forms in elliptic logarithms, interval arithmetic, formal verification}
+
+\begin{document}
+
+\begin{abstract}
+Let $M(n,6)$ be the least common multiple of $n+1,\ldots,n+6$.
+We show that $M(n,6)=M(m,6)$ for $0\le n<m$ precisely when
+$(n,m)=(3,4),(5,6)$ or $(13,15)$. In particular, disjoint blocks
+of length six have distinct least common multiples.
+A valuation calculation reduces the problem to four plane cubics
+$bF(V)=aF(U)$, where $F(z)=(z-1)(z-9)(z-25)$.
+We determine all integral points on these cubics by computing
+Mordell--Weil bases on their elliptic models, bounding the coefficients
+by linear forms in elliptic logarithms, and enumerating the remaining
+points. A Lean formalization proves the reduction and deduces the
+collision classification from the integral-point lists.
+\end{abstract}
+
+\maketitle
+
+% ==============================================================================
+\section{Introduction and Main Results}
+\label{sec:intro}
+% ==============================================================================
+
+For integers $n \ge 0$ and $k \ge 1$, denote the product and least common multiple of $k$ consecutive positive integers by
+\[
+  P(n, k) = \prod_{i=1}^{k} (n + i), \qquad
+  M(n, k) = \lcm(n + 1, n + 2, \dots, n + k).
+\]
+Erd\H{o}s~\cite{Erdos1979} asked whether separated blocks of consecutive integers can have the same least common multiple. His printed formulation uses $m>n+k$. We include adjacent blocks in the disjoint case $m\ge n+k$ and allow overlap in the classification below. For the problem catalogue and a related reduction, see~\cite{BloomErdos677,DaneshBianchetti2026}.
+
+Define the monic cubic polynomial
+\begin{equation}
+  \label{eq:F-def}
+  F(z) = (z - 1)(z - 9)(z - 25) = z^3 - 35 z^2 + 259 z - 225,
+\end{equation}
+and for each reduced pair $(a, b) \in \{(2, 1), (5, 1), (5, 2), (10, 1)\}$, let $C_{a/b}$ denote the affine cubic curve
+\begin{equation}
+  \label{eq:Cab-def}
+  C_{a/b} : b F(V) = a F(U).
+\end{equation}
+Every curve $C_{a/b}$ contains the nine trivial integral points $\{1, 9, 25\}^2$ where $F(U) = F(V) = 0$.
+
+\begin{theorem}[Complete $\ZZ^2$ integral-point classification]
+\label{thm:cubic-int}
+For each pair $(a, b)$ in $\{(2, 1),\allowbreak (5, 1),\allowbreak (5, 2),\allowbreak (10, 1)\}$, the complete set of integer solutions $(U, V) \in \ZZ^2$ to
+\[
+  b(V - 1)(V - 9)(V - 25) = a(U - 1)(U - 9)(U - 25)
+\]
+consists of the nine trivial points $\{1, 9, 25\}^2$ together with:
+\begin{itemize}[leftmargin=2em]
+  \item for $(a, b) = (2, 1)$: $(105, 129)$, $(289, 361)$, and $(1089, 1369)$;
+  \item for $(a, b) = (5, 1)$: $(64, 100)$;
+  \item for $(a, b) = (5, 2)$: $(169, 225)$;
+  \item for $(a, b) = (10, 1)$: $(137, 281)$.
+\end{itemize}
+\end{theorem}
+
+\begin{theorem}[Classification of length-six LCM collisions]
+\label{thm:k6-classify}
+For integers $0 \le n < m$, the equality
+\[
+  \lcm(m + 1, m + 2, m + 3, m + 4, m + 5, m + 6)
+  = \lcm(n + 1, n + 2, n + 3, n + 4, n + 5, n + 6)
+\]
+holds if and only if $(n, m) \in \{(3, 4), (5, 6), (13, 15)\}$, with common least common multiples $2520$, $27720$, and $1627920$, respectively.
+\end{theorem}
+
+\begin{corollary}
+\label{cor:erdos677-k6}
+Erd\H{o}s Problem~677 holds unconditionally for $k = 6$: there exist no integers $0 \le n < m$ with $m \ge n + 6$ such that $M(m, 6) = M(n, 6)$.
+\end{corollary}
+
+Section~\ref{sec:reduction} gives the reduction modulo $20$ and the four elliptic models. Section~\ref{sec:descent} computes the $2$-Selmer groups. Section~\ref{sec:heights} bounds the index of the three generators on each curve and proves saturation. In Section~\ref{sec:ellog}, David's lower bound and four lattice reductions give finite coefficient boxes. We enumerate these boxes and handle small $|U|$ separately. Section~\ref{sec:repro} describes the computational certificate and the scope of the Lean proofs.
+
+% ==============================================================================
+\section{Mod-20 Defect Reduction and Minimal Elliptic Models}
+\label{sec:reduction}
+% ==============================================================================
+
+We first determine the exact quotient $G(n, 6) = P(n, 6) / M(n, 6)$ for every integer $n \ge 0$.
+
+\begin{proposition}
+\label{prop:mod20}
+For every integer $n \ge 0$, define
+\[
+  d_6(n) =
+  \begin{cases}
+    1 & \text{if } n \bmod 4 \in \{0, 1\}, \\
+    2 & \text{if } n \bmod 4 \in \{2, 3\},
+  \end{cases}
+  \times
+  \begin{cases}
+    5 & \text{if } n \equiv 4 \pmod{5}, \\
+    1 & \text{otherwise.}
+  \end{cases}
+\]
+Then $d_6(n) \in \{1, 2, 5, 10\}$ and
+\begin{equation}
+  \label{eq:mod20-exact}
+  12\, d_6(n)\, M(n, 6) = P(n, 6).
+\end{equation}
+Consequently, $G(n, 6) = P(n, 6)/M(n, 6) = 12\, d_6(n) \in \{12, 24, 60, 120\}$.
+\end{proposition}
+
+\begin{proof}
+For any prime $p$, the exponent of $p$ in $G(n, 6) = P(n, 6)/M(n, 6)$ equals
+\[
+  v_p(G(n, 6)) = \sum_{i=1}^{6} v_p(n + i) - \max_{1 \le i \le 6} v_p(n + i).
+\]
+If $p \ge 7$, at most one of the six consecutive integers $n+1, \dots, n+6$ is divisible by $p$, so the sum equals the maximum and $v_p(G(n, 6)) = 0$.
+
+For $p = 5$, either one or two elements of $\{n+1, \dots, n+6\}$ are divisible by~$5$; two occur precisely when $n+1$ and $n+6$ are both multiples of~$5$, i.e., $n \equiv 4 \pmod{5}$. In that case $\min(v_5(n+1),v_5(n+6))=1$ because the two entries differ by~$5$, so $v_5(G(n, 6)) = 1$ if $n \equiv 4 \pmod{5}$ and $0$ otherwise.
+
+For $p = 3$, exactly two elements of $\{n+1, \dots, n+6\}$ are multiples of~$3$, separated by~$3$. Their minimum $3$-adic valuation is therefore always~$1$, giving $v_3(G(n, 6)) = 1$ identically.
+
+For $p = 2$, exactly three elements of $\{n+1, \dots, n+6\}$ are even, forming three consecutive even numbers $2u, 2u+2, 2u+4$. Their residues modulo~$4$ give two cases.
+\begin{itemize}[leftmargin=2em]
+  \item When $n \equiv 0, 1 \pmod{4}$, the three even entries are congruent modulo~$4$ to $2, 0, 2$; the two entries with $v_2 = 1$ contribute $1 + 1 = 2$ beyond the maximum, so $v_2(G(n, 6)) = 2$.
+  \item When $n \equiv 2, 3 \pmod{4}$, the three even entries are congruent modulo~$4$ to $0, 2, 0$; among the two multiples of~$4$ separated by~$4$, the smaller valuation is exactly~$2$, while the middle entry has valuation~$1$, contributing $2 + 1 = 3$ beyond the maximum, so $v_2(G(n, 6)) = 3$.
+\end{itemize}
+Combining the valuations at $p = 2, 3, 5$ and $p \ge 7$ gives $G(n, 6) = 2^2 \cdot 3 \cdot d_6(n) = 12\, d_6(n)$.
+\end{proof}
+
+\begin{proposition}
+\label{prop:cubic-reduction}
+For every integer $n \ge 0$, setting $U = (2n + 7)^2$ yields
+\begin{equation}
+  \label{eq:64P}
+  64\, P(n, 6) = (U - 1)(U - 9)(U - 25) = F(U).
+\end{equation}
+If $0 \le n < m$ satisfy $M(m, 6) = M(n, 6)$, then $U = (2n + 7)^2$ and $V = (2m + 7)^2$ satisfy $49 \le U < V$ and lie on $C_{a/b} : b F(V) = a F(U)$ for some $(a, b) \in \{(2, 1), (5, 1), (5, 2), (10, 1)\}$.
+\end{proposition}
+
+\begin{proof}
+Pairing symmetric factors around the midpoint $n + 7/2$ gives
+\begin{align*}
+  64\, P(n, 6)
+  &= \bigl((2n+2)(2n+12)\bigr)\bigl((2n+4)(2n+10)\bigr)\bigl((2n+6)(2n+8)\bigr) \\
+  &= \bigl((2n+7)^2 - 25\bigr)\bigl((2n+7)^2 - 9\bigr)\bigl((2n+7)^2 - 1\bigr) = F(U).
+\end{align*}
+If $0 \le n < m$ and $M(m, 6) = M(n, 6)$, then $P(m, 6) > P(n, 6) > 0$, so Proposition~\ref{prop:mod20} implies $d_6(m) P(n, 6) = d_6(n) P(m, 6)$ with $d_6(m) > d_6(n)$. Among the four possible values $\{1, 2, 5, 10\}$, the six pairs with $d_6(n) < d_6(m)$ have reduced ratios $d_6(m)/d_6(n) \in \{2/1, 5/1, 5/2, 10/1\}$ (as $10/2 = 5/1$ and $10/5 = 2/1$). Multiplying by~$64$ and substituting~\eqref{eq:64P} gives $b F(V) = a F(U)$ with $49 \le U < V$.
+\end{proof}
+
+\subsection{Birational maps to minimal Weierstrass models}
+\label{subsec:birational}
+
+Each cubic curve $C_{a/b} : b F(V) = a F(U)$ is smooth of genus~$1$ over~$\QQ$ and carries the rational point $(9, 9)$ (as well as eight other trivial points $\{1, 9, 25\}^2$). Translating the origin to $(9, 9)$ via $x_c = U - 9$, $y_c = V - 9$ gives
+\[
+  b\, y_c(y_c + 8)(y_c - 16) = a\, x_c(x_c + 8)(x_c - 16).
+\]
+Putting $t = y_c / x_c$ (so $x_c \neq 0$) yields a quadratic equation in $x_c$:
+\[
+  (b t^3 - a) x_c^2 - 8(b t^2 - a) x_c - 128(b t - a) = 0,
+\]
+whose discriminant $64 D(t)$ with $D(t) = (b t^2 - a)^2 + 8(b t^3 - a)(b t - a)$ defines a quartic $w^2 = D(t)$. Setting $s = 1/(t - 1) = x_c / (y_c - x_c)$ moves the rational point $t = 1$ (corresponding to $U = V$) to infinity, giving the quartic
+\begin{equation}
+  \label{eq:quartic-Qs}
+  W_q^2 = Q_s(s) = s^4 D(1 + 1/s) = d^2 s^4 + c_3 s^3 + c_2 s^2 + c_1 s + c_0,
+\end{equation}
+with leading coefficient $d^2$, where $d = 3(a - b) > 0$. Writing $W_q = d s^2 + \frac{c_3}{2d} s + z$ transforms~\eqref{eq:quartic-Qs} into the quadratic in $s$:
+\begin{equation}
+  \label{eq:AsBs}
+  A_s(z) s^2 + B_s(z) s + (z^2 - c_0) = 0,
+\end{equation}
+where $A_s(z) = 2 d z + \frac{c_3^2}{4 d^2} - c_2$ and $B_s(z) = \frac{c_3}{d} z - c_1$. Equating the discriminant $B_s(z)^2 - 4 A_s(z)(z^2 - c_0)$ to $v_w^2$ (with $v_w = 2 A_s s + B_s$) produces a cubic in $z$, which after an explicit rational linear transformation in $(z, v_w)$ maps $C_{a/b}$ onto an integral Weierstrass model
+\begin{equation}
+  \label{eq:Er-model}
+  E_r : y^2 = f_r(x) = x^3 + a_2 x^2 + a_4 x + a_6, \qquad r = a/b.
+\end{equation}
+
+Explicitly, clearing the denominators $D = U - V$ yields polynomial maps $\varphi_r(U, V) = \bigl(P_x(U, V)/D^2,\, P_y(U, V)/D^3\bigr)$ satisfying exact ring identities in $\ZZ[U, V]$ modulo $b F(V) - a F(U)$:
+\begin{align*}
+  r = 2/1:\quad
+  P_x &= 17 U^2 - 10 U V - 120 U - V^2 + 60 V + 54, \\
+  P_y &= 66 U^3 - 30 U^2 V - 936 U^2 - 30 U V^2 + 504 U V + 3564 U \\
+      &\quad + 12 V^3 + 90 V^2 - 1782 V - 1458; \\[4pt]
+  r = 5/1:\quad
+  P_x &= 132 U^2 - 24 U V - 1200 U - 12 V^2 + 240 V + 864, \\
+  P_y &= 1740 U^3 - 300 U^2 V - 29880 U^2 - 300 U V^2 + 5040 U V + 142560 U \\
+      &\quad + 12 V^3 + 2952 V^2 - 28512 V - 93312; \\[4pt]
+  r = 5/2:\quad
+  P_x &= 113 U^2 - 46 U V - 900 U - 13 V^2 + 360 V + 486, \\
+  P_y &= 1260 U^3 - 450 U^2 V - 19170 U^2 - 450 U V^2 + 7560 U V + 80190 U \\
+      &\quad + 126 V^3 + 2376 V^2 - 32076 V - 39366; \\[4pt]
+  r = 10/1:\quad
+  P_x &= 563 U^2 - 46 U V - 5400 U - 31 V^2 + 540 V + 4374, \\
+  P_y &= 15930 U^3 - 1350 U^2 V - 288360 U^2 - 1350 U V^2 + 22680 U V + 1443420 U \\
+      &\quad - 108 V^3 + 16362 V^2 - 144342 V - 1062882.
+\end{align*}
+In all four cases $P_x(U, V) \in \ZZ[U, V]$ has total degree~$2$ and $P_y(U, V) \in \ZZ[U, V]$ has total degree~$3$.
+
+\begin{table}[ht]
+\centering
+\caption{Globally minimal Weierstrass models $E_r : y^2 = x^3 + a_2 x^2 + a_4 x + a_6$, factored discriminants $\Delta$ (whose prime divisors form~$S$ in ascending order), bad-prime valuations $(v_p(\Delta), v_p(c_4), v_p(c_6))$, and unique affine points for $A_s = 0$.}
+\label{tab:models}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lllll@{}}
+\toprule
+$r$ & $(a_2, a_4, a_6)$ & $\Delta$ & $(v_p(\Delta), v_p(c_4), v_p(c_6))$ ($p \in S$) & $A_s = 0$ point $(U_0, V_0)$ \\
+\midrule
+$2/1$  & $(-1, -65, 261)$    & $-2^8 \cdot 3^2 \cdot 29 \cdot 103$       & $(8,6,7), (2,0,0), (1,0,0), (1,0,0)$  & $(907/43, -173/43)$ \\
+$5/1$  & $(-1, -408, 6912)$  & $-2^{10} \cdot 3^2 \cdot 5^4 \cdot 2687$  & $(10,4,6), (2,0,0), (4,2,2), (1,0,0)$ & $(761/59, -319/59)$ \\
+$5/2$  & $(1, -1633, 32963)$ & $-2^8 \cdot 3^4 \cdot 5^4 \cdot 15907$    & $(8,6,7), (4,0,0), (4,2,2), (1,0,0)$  & $(5867/323, -1693/323)$ \\
+$10/1$ & $(1, -1633, 97763)$ & $-2^8 \cdot 3^6 \cdot 5^4 \cdot 33403$    & $(8,6,7), (6,0,0), (4,2,2), (1,0,0)$  & $(24443/2267, -11197/2267)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{proposition}[Global minimality and exceptional loci]
+\label{prop:min-exc}
+For each reduced ratio $r = a/b$ with $(a, b) \in \{(2, 1), (5, 1), (5, 2), (10, 1)\}$:
+\begin{enumerate}[leftmargin=2em]
+  \item The model $E_r$ in Table~\ref{tab:models} is globally minimal over~$\ZZ$.
+  \item The forward map $\varphi_r : C_{a/b} \dashrightarrow E_r$ is regular at every affine point $(U, V) \in C_{a/b}(\QQ)$ with $U \neq V$. The diagonal $U = V$ meets $C_{a/b}$ only at $(1, 1)$, $(9, 9)$, and $(25, 25)$.
+  \item Every affine rational point $(U, V) \in C_{a/b}(\QQ)$ with $U \neq V$ is recovered from $\varphi_r(U, V) \in E_r(\QQ)$ by the inverse rational map obtained by solving~\eqref{eq:AsBs}, except possibly when $s = 0$, $b t^3 - a = 0$, or $A_s(z) = 0$. Specifically:
+  \begin{itemize}[leftmargin=1.5em]
+    \item $s = 0$ forces $U = 9$ (all integral solutions with $U = 9$ lie in $|U| \le 5000$);
+    \item $b t^3 - a = 0$ has no rational root since $b t^3 - a$ is irreducible over~$\QQ$;
+    \item $A_s(z) = 0$ forces $B_s(z_0) \in \{48, 60, 560/3, 880/9\}$ (all nonzero) and yields a unique finite affine point $(U_0, V_0) \in C_{a/b}(\QQ)$ (listed in Table~\ref{tab:models}), which is non-integral in all four cases.
+  \end{itemize}
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+For every prime $p$ dividing $\Delta$ in Table~\ref{tab:models}, we have $v_p(\Delta) \le 10 < 12$, so no integral coordinate change can reduce the discriminant valuation at any prime~\cite[Chapter~VII]{Silverman2009}; hence each $E_r$ is globally minimal. On the diagonal $U = V$, the equation $b F(U) = a F(U)$ reduces to $(a - b) F(U) = 0$, forcing $U \in \{1, 9, 25\}$. For the inverse map, $s = (U - 9)/(V - U) = 0$ implies $U = 9$, while $a/b \in \{2, 5, 5/2, 10\}$ is never a rational cube. Finally, setting $A_s(z_0) = 0$ in~\eqref{eq:AsBs} determines $z_0 = \bigl(c_2 - c_3^2/(4d^2)\bigr)/(2d)$ and $s_0 = -(z_0^2 - c_0)/B_s(z_0)$ uniquely; back-substitution produces the four rational pairs in Table~\ref{tab:models}, each having denominator strictly greater than~$1$.
+\end{proof}
+
+\begin{remark}[Scope of the Lean~4 formalization]
+\label{rem:lean-scope}
+Propositions~\ref{prop:mod20} and~\ref{prop:cubic-reduction}, the four exact polynomial identities $P_y^2 = P_x^3 + a_2 D^2 P_x^2 + a_4 D^4 P_x + a_6 D^6$ modulo $b F(V) - a F(U)$, and the deduction of Theorem~\ref{thm:k6-classify} and Corollary~\ref{cor:erdos677-k6} from the $49 \le U < V$ restriction of Theorem~\ref{thm:cubic-int} (\texttt{CubicIntegralClassificationSix}) are formalized in \texttt{LengthSixReduction.lean} directly against the official definition of \texttt{Finset.lcmInterval}. The full $\ZZ^2$ classification of Theorem~\ref{thm:cubic-int} is established via the self-contained computational certification in Sections~\ref{sec:descent}--\ref{sec:ellog}.
+\end{remark}
+
+% ==============================================================================
+\section{Unconditional 2-Descent over Cubic Fields}
+\label{sec:descent}
+% ==============================================================================
+
+For each of the four minimal curves $E_r : y^2 = f_r(x)$, the cubic polynomial $f_r(x) = x^3 + a_2 x^2 + a_4 x + a_6$ is irreducible over~$\QQ$ (verified directly and reflected in its bad-prime factorizations below) and has negative discriminant $\disc(f_r) = \Delta / 16 < 0$. Consequently, the cubic number field $K_r = \QQ(\theta_r) = \QQ[x]/(f_r(x))$ has signature $(r_1, r_2) = (1, 1)$ (unit rank $r_1 + r_2 - 1 = 1$), and $E_r(\QQ)[2] = \{O\}$.
+
+\subsection{Maximal orders and prime ideal factorization}
+\label{subsec:maximal-order}
+
+Starting from the equation order $\ZZ[\theta_r]$ of discriminant $\disc(f_r)$, we compute the maximal order $\OO_{K_r}$ unconditionally by exhaustive $p$-maximality testing over every rational prime $p$ with $p^2 \mid \disc(f_r)$: at each step, we test all projective directions in $p^{-1}\OO / \OO$ for integrality via the characteristic polynomial of the multiplication matrix, adjoin any integral element found, close under multiplication via Hermite normal form, and terminate only when no integral element exists in $p^{-1}\OO \setminus \OO$. This yields the certified maximal orders $\OO_{K_r}$ with indices $[\OO_{K_r} : \ZZ[\theta_r]] \in \{6, 120, 90, 270\}$ and field discriminants $d_K$ listed in Table~\ref{tab:descent}.
+
+For each rational prime $p$, we factor $p \OO_{K_r}$ using the Dedekind--Kummer theorem whenever a generator $\alpha \in \OO_{K_r}$ with $p \nmid [\OO_{K_r} : \ZZ[\alpha]]$ exists (which holds for every prime except $p = 2$ on $E_{5/1}$, where $2$ is an inessential discriminant divisor and $\OO_{K_{5/1}}/2\OO_{K_{5/1}} \cong \FF_2^3$ splits into three degree-$1$ primes found by testing all ring homomorphisms $\OO_{K_{5/1}}/2\OO_{K_{5/1}} \to \FF_2$). Every prime factorization is self-certified by verifying $\sum e_i f_i = 3$ and the exact ideal product identity $\prod P_i^{e_i} = p \OO_{K_r}$ in Hermite normal form. For each prime ideal $P \mid p$, a nonzero element $\gamma \in (p P^{-1})/p\OO_{K_r}$ is computed as a basis vector of the $\FF_p$-nullspace of multiplication by $P$ modulo~$p$ (verifying dimension $f_P$); by Dedekind domain theory, $v_P(\gamma/p) = -1$ and $v_Q(\gamma/p) \ge 0$ for all $Q \neq P$, providing an exact valuation routine $v_P(\alpha)$ on $\OO_{K_r}$.
+
+\subsection{The \texorpdfstring{$S$}{S}-class-group \texorpdfstring{$2$}{2}-rank squeeze}
+\label{subsec:squeeze}
+
+Let $S$ denote the set of four bad rational primes dividing $\Delta$ (Table~\ref{tab:models}), and let $S_K$ be the set of $t = |S_K|$ prime ideals of $\OO_{K_r}$ lying above~$S$. Recall that the $2$-Selmer group $\Sel^{(2)}(E_r/\QQ)$ embeds via Schaefer's Kummer map~\cite{Schaefer1995} $(x, y) \mapsto x - \theta_r \pmod{(K_r^\times)^2}$ into the finite $\FF_2$-vector space
+\[
+  H(S) = \ker\bigl(N_{K_r/\QQ} : K_r(S, 2) \to \QQ(S, 2)\bigr),
+\]
+where $K_r(S, 2) = \{\alpha \in K_r^\times/(K_r^\times)^2 : v_P(\alpha) \equiv 0 \pmod{2}\text{ for all } P \notin S_K\}$. At the real place the local norm kernel is trivial. Indeed, the complex factor contributes no square classes, and the sign of the real component is the sign of the norm. Thus the real local condition imposes no further restriction on $H(S)$.
+
+\begin{proposition}[Exact $S$-class-group $2$-rank squeeze]
+\label{prop:squeeze}
+Let $\OO_{K,S}$ be the ring of $S_K$-integers of $K = K_r$, and let $\mathcal{F}$ be a finite factor base of prime ideals of $\OO_K$ containing $S_K$ and all primes of norm at most the Minkowski bound $M_K = \frac{8}{9\pi}\sqrt{|d_K|}$. Suppose $R \subset \ZZ^{|\mathcal{F}|}$ is a set of exact principal ideal factorization vectors of elements of $\OO_K$, and let $M_S$ be the binary matrix obtained by stacking $R \bmod 2$ with the $t = |S_K|$ standard basis vectors corresponding to $S_K$. Then:
+\begin{equation}
+  \label{eq:dim-HS-ub}
+  \dim_{\FF_2} H(S) = 1 + t - |S| + \dim_{\FF_2} \Cl(\OO_{K,S})[2]
+  \le 1 + t - |S| + \bigl(|\mathcal{F}| - \rank_{\FF_2}(M_S)\bigr) =: d_{\mathrm{upper}}.
+\end{equation}
+Moreover, if $\Phi : H(S) \to \FF_2^m$ is any finite product of local square-class homomorphisms and we exhibit elements $\alpha_1, \dots, \alpha_d \in H(S)$ whose images $\Phi(\alpha_1), \dots, \Phi(\alpha_d)$ are $\FF_2$-linearly independent with $d = d_{\mathrm{upper}}$, then:
+\begin{enumerate}[leftmargin=2em]
+  \item $\dim_{\FF_2} H(S) = d_{\mathrm{upper}}$ identically;
+  \item the classes of $\alpha_1, \dots, \alpha_d$ form an $\FF_2$-basis of all of $H(S)$; and
+  \item $\Phi$ is injective on $H(S)$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Consider the standard exact sequence
+\[
+  1 \longrightarrow \OO_{K,S}^\times / (\OO_{K,S}^\times)^2
+  \longrightarrow K(S, 2)
+  \longrightarrow \Cl(\OO_{K,S})[2] \longrightarrow 1.
+\]
+By Dirichlet's $S$-unit theorem for signature $(r_1, r_2) = (1, 1)$, we have $\OO_{K,S}^\times \cong \{\pm 1\} \times \ZZ^{1 + t}$, whence $\dim_{\FF_2} \OO_{K,S}^\times / (\OO_{K,S}^\times)^2 = 2 + t$ and
+\[
+  \dim_{\FF_2} K(S, 2) = 2 + t + \dim_{\FF_2} \Cl(\OO_{K,S})[2].
+\]
+Similarly $\dim_{\FF_2} \QQ(S, 2) = 1 + |S|$. Because $[K : \QQ] = 3$ is odd, the composition $\QQ(S, 2) \hookrightarrow K(S, 2) \xrightarrow{N_{K/\QQ}} \QQ(S, 2)$ is the cubing map, which is the identity modulo squares; hence $N_{K/\QQ} : K(S, 2) \to \QQ(S, 2)$ is surjective, yielding the equality in~\eqref{eq:dim-HS-ub}.
+
+Since $\mathcal{F}$ contains all primes of norm $\le M_K$, the natural map $\ZZ^{|\mathcal{F}|} \to \Cl(\OO_{K,S})$ is surjective and vanishes on both $R$ and the $S_K$-coordinate vectors. Reducing modulo~$2$ yields a surjection $\FF_2^{|\mathcal{F}|} / \operatorname{rowspan}(M_S) \twoheadrightarrow \Cl(\OO_{K,S}) / 2 \Cl(\OO_{K,S})$. As $\Cl(\OO_{K,S})$ is a finite abelian group, $\dim_{\FF_2}\Cl(\OO_{K,S})[2] = \dim_{\FF_2}\Cl(\OO_{K,S})/2\Cl(\OO_{K,S}) \le |\mathcal{F}| - \rank_{\FF_2}(M_S)$, establishing the inequality in~\eqref{eq:dim-HS-ub}.
+
+Finally, if $\alpha_1, \dots, \alpha_d \in H(S)$ have linearly independent images under $\Phi$ and $d = d_{\mathrm{upper}}$, then
+\[
+  d_{\mathrm{upper}} = d \le \dim_{\FF_2} \Phi(H(S)) \le \dim_{\FF_2} H(S) \le d_{\mathrm{upper}},
+\]
+forcing equality throughout and proving~(1)--(3).
+\end{proof}
+
+Proposition~\ref{prop:squeeze} eliminates two subtle dependencies that frequently arise in ad hoc cubic $2$-descent computations: the proof requires neither certifying the exact $2$-torsion structure of the absolute class group $\Cl(\OO_K)$ (e.g., via Voronoi principality cycles) nor proving that a heuristically discovered non-trivial unit $\varepsilon \in \OO_K^\times$ is fundamental. In our implementation, we find a non-trivial unit $\varepsilon \in \OO_K^\times$ heuristically, certify only the exact algebraic identity $N_{K/\QQ}(\varepsilon) = 1$ with $\varepsilon \neq \pm 1$, and collect exact principal ideal relations (each independently re-verified by checking $|N_{K/\QQ}(\alpha)| = \prod_{P \in \mathcal{F}} N(P)^{v_P(\alpha)}$). Global candidate elements of $H(S)$ are constructed from $\{-1, \varepsilon\}$ and the verified relations via $\FF_2$-linear algebra enforcing even valuation at every $P \notin S_K$, positive norm, and even norm valuation at every rational prime; each chosen basis element $\alpha_i$ is explicitly verified to have positive square norm in $\ZZ$ and even valuations outside $S_K$. The fingerprint map $\Phi$ combines all bad-prime local square-class maps together with residue quadratic characters at $25$ good degree-$1$ primes.
+
+For all four curves, $d_{\mathrm{seen}} = d_{\mathrm{upper}}$ holds exactly (Table~\ref{tab:descent}). As auxiliary metadata, the certificate also records outward interval upper bounds on $\log|\sigma_1(\varepsilon_r)|$ and residue-field non-$q$-th-power witnesses for all primes $q \le \log|\sigma_1(\varepsilon_r)| / 0.28$ (cf.\ Smyth's Mahler-measure bound~\cite{Smyth1971}), though the $2$-descent proof does not depend on them.
+
+\subsection{Local Kummer images, 2-Selmer group, and torsion}
+\label{subsec:local-kummer}
+
+At each prime $p \in S$, we compute the local Kummer map $\delta_p : E_r(\QQ_p)/2 E_r(\QQ_p) \hookrightarrow (K_r \otimes \QQ_p)^\times / \square$:
+\begin{itemize}[leftmargin=2em]
+  \item \emph{Odd bad primes $p \in S$.} For each prime $P \mid p$ of $\OO_{K_r}$ with uniformizer $\pi_P = p/\gamma$, writing $\alpha = \pi_P^{v_P(\alpha)} u_\alpha$ gives the exact homomorphism $K_P^\times / (K_P^\times)^2 \xrightarrow{\sim} \FF_2^2$ via $(v_P(\alpha) \bmod 2,\, \chi_P(u_\alpha))$, where $\chi_P$ is the quadratic character of $(\OO_{K_r}/P)^\times \cong \FF_{p^{f_P}}^\times$. The dimension of $E_r(\QQ_p)/2E_r(\QQ_p)$ equals $\dim_{\FF_2} E_r(\QQ_p)[2] \in \{0, 1, 2\}$, determined by the number $n_p \in \{0, 1, 3\}$ of degree-$1$ factors $P \mid p$ with $e_P f_P = 1$.
+  \item \emph{Totally ramified $p = 2$ ($r \in \{2/1, 5/2, 10/1\}$).} Here $2 \OO_{K_r} = P^3$ with $e = 3, f = 1$. By Hensel's lemma, every principal unit $u \equiv 1 \pmod{P^{2e+1}} = 1 \pmod{P^7}$ is a square in $\OO_{K,P}^\times$, so $U_P/U_P^2$ is computed exactly inside $(\OO_{K_r}/P^7)^\times$ (a quotient of the units modulo $8$, since $8\OO_{K_r}=P^9$). The unit square-class group has dimension $4$, giving $\dim_{\FF_2} K_P^\times / \square = 5$. Since $E_r(\QQ_2)[2] = \{O\}$, $\dim_{\FF_2} E_r(\QQ_2)/2 E_r(\QQ_2) = 1$.
+  \item \emph{Completely split $p = 2$ ($r = 5/1$).} Here $K_{5/1} \otimes \QQ_2 \cong \QQ_2^3$ has $\FF_2$-dimension~$9$ modulo squares, and $\dim_{\FF_2} E_{5/1}(\QQ_2)/2 E_{5/1}(\QQ_2) = 3$. We lift the three $2$-adic roots of $f_{5/1}(x)$ to modulus $2^{40}$, verifying Hensel's condition $v_2(f(r_i)) \ge 38 > 2 v_2(f'(r_i))$ and $v_2(f(r_i)) - v_2(f'(r_i)) \ge 34$ (distinct modulo $2^{30}$), and evaluate the $\OO_K$-basis embeddings modulo $2^{30}$ after verifying exact integrality of $120 \cdot \OO_K$ (dividing by~$8$ and inverting~$15$ modulo $2^{30}$). Every evaluated element has $v_2 \le 24$, leaving all bits required for $v_2 \bmod 2$ and $(x/2^{v_2}) \bmod 8$ exact.
+\end{itemize}
+
+For each $p \in S$, exhibiting $\dim_{\FF_2} E_r(\QQ_p)/2E_r(\QQ_p)$ linearly independent Kummer images of verified $\QQ_p$-points (using exact Hensel square tests for $y^2 = f_r(x)$) determines the exact local image $\operatorname{im}(\delta_p)$. Taking in $H(S)$ the intersection of the inverse images of $\operatorname{im}(\delta_p)$ under localization at each $p\in S$ yields $\dim_{\FF_2}\Sel^{(2)}(E_r/\QQ) = 3$ for all four curves. Simultaneously, the three explicit integral points $P_1, P_2, P_3 \in E_r(\QQ)$ listed in Table~\ref{tab:heights} produce three $\FF_2$-linearly independent global images under $\Phi$.
+
+Finally, good-reduction point counts $\#E_r(\FF_\ell)$ establish trivial torsion: $\gcd_\ell \#E_r(\FF_\ell) = 1$ for $r \in \{2/1, 5/1, 10/1\}$, while for $r = 5/2$ we obtain $\gcd_\ell \#E_{5/2}(\FF_\ell) = 2$ and irreducibility of $f_{5/2}(x)$ over~$\QQ$ rules out $2$-torsion. From the exact sequence
+\[
+  0 \longrightarrow E_r(\QQ)/2E_r(\QQ) \longrightarrow \Sel^{(2)}(E_r/\QQ) \longrightarrow \Sha(E_r/\QQ)[2] \longrightarrow 0
+\]
+we conclude unconditionally:
+
+\begin{proposition}
+\label{prop:rank-sha}
+For every $r \in \{2/1, 5/1, 5/2, 10/1\}$,
+\[
+  E_r(\QQ)_{\mathrm{tors}} = \{O\}, \qquad
+  \dim_{\FF_2}\Sel^{(2)}(E_r/\QQ) = 3, \qquad
+  \rank E_r(\QQ) = 3, \qquad
+  \Sha(E_r/\QQ)[2] = 0.
+\]
+\end{proposition}
+
+\begin{table}[ht]
+\centering
+\caption{Unconditional $2$-descent data for the cubic fields $K_r = \QQ[x]/(f_r(x))$ and curves $E_r$. Upper bounds on $M_K$ and $\log|\sigma_1(\varepsilon)|$ are rounded strictly upward; local dimensions follow $S$ in ascending order.}
+\label{tab:descent}
+\scriptsize
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{@{}lrrrrrrrlrr@{}}
+\toprule
+$r$ & $d_K$ & $[\OO_K:\ZZ[\theta]]$ & $M_K \le$ & $|\mathcal{F}|$ & $t$ & $\dim\Cl_S[2]\!$ & $\dim H(S)$ & Local dims & $\log|\sigma_1(\varepsilon)| \le$ & $\dim\Sel^{(2)}$ \\
+\midrule
+$2/1$  & $-11948$   & $6$   & $30.9284$  & $15$ & $8$ & $0$ & $5 = 5$ & $1, 2, 1, 1$ & $20.4072$ & $3$ \\
+$5/1$  & $-67175$   & $120$ & $73.3353$  & $23$ & $9$ & $0$ & $6 = 6$ & $3, 2, 0, 1$ & $9.8513$  & $3$ \\
+$5/2$  & $-1590700$ & $90$  & $356.8645$ & $78$ & $6$ & $1$ & $4 = 4$ & $1, 1, 0, 1$ & $53.7570$ & $3$ \\
+$10/1$ & $-3340300$ & $270$ & $517.1326$ & $98$ & $6$ & $1$ & $4 = 4$ & $1, 1, 0, 1$ & $15.8994$ & $3$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ==============================================================================
+\section{Mordell--Weil Basis and Saturation}
+\label{sec:heights}
+% ==============================================================================
+
+We adopt the Cremona--Prickett--Siksek $x$-height normalization~\cite{CremonaPrickettSiksek2006}: for a point $P = (x, y) \in E_r(K) \setminus \{O\}$ over a number field~$K$, let $h(P) = h(x(P))$ denote the absolute logarithmic Weil height of $x(P)$ (so $h(p/q) = \log\max(|p|, |q|)$ for reduced $p/q \in \QQ$), and define the canonical height by
+\[
+  \hhat_x(P) = \lim_{j \to \infty} \frac{h(x(2^j P))}{4^j} = 2 \hhat_{\mathrm{Silv}}(P).
+\]
+For our models $y^2 = f_r(x) = x^3 + a_2 x^2 + a_4 x + a_6$ (with $a_1 = a_3 = 0$), the standard Weierstrass invariants are $b_2 = 4 a_2$, $b_4 = 2 a_4$, $b_6 = 4 a_6$, $b_8 = 4 a_2 a_6 - a_4^2$, and the homogeneous duplication polynomials are
+\begin{align*}
+  F_{\mathrm{dup}}(X, Z) &= X^4 - b_4 X^2 Z^2 - 2 b_6 X Z^3 - b_8 Z^4, \\
+  G_{\mathrm{dup}}(X, Z) &= 4 X^3 Z + b_2 X^2 Z^2 + 2 b_4 X Z^3 + b_6 Z^4.
+\end{align*}
+Notice that $G_{\mathrm{dup}}(x, 1) = 4 f_r(x)$ and $F_{\mathrm{dup}}(x, 1) = f_r'(x)^2 - (8x + 4 a_2) f_r(x)$.
+
+\subsection{First-principles height-difference bounds}
+\label{subsec:elem-height}
+
+Rather than appealing to general Kodaira-type height tables, we establish explicit two-sided bounds on $h(P) - \hhat_x(P)$ directly from the duplication formula. Set
+\[
+  W_{\max} = \max\bigl(1 + |b_4| + 2|b_6| + |b_8|,\; 4 + |b_2| + 2|b_4| + |b_6|\bigr),
+\]
+and define the archimedean function $W_\infty(x) = \max(|F_{\mathrm{dup}}(x, 1)|, |G_{\mathrm{dup}}(x, 1)|) / \max(|x|, 1)^4$ on $\RR \cup \{\infty\}$, with $W_\infty(\infty) = 1$.
+
+\begin{proposition}
+\label{prop:elem-height}
+Let $E_r$ be one of the four curves in Table~\ref{tab:models}, and let $w_0$ and $\{e_p\}_{p \in S}$ be the rational and integer parameters in Table~\ref{tab:heights}. Then:
+\begin{enumerate}[leftmargin=2em]
+  \item For every number field $K$ and every non-torsion point $P \in E_r(K)$,
+  \begin{equation}
+    \label{eq:ht-upper}
+    \hhat_x(P) - h(P) \le \frac{1}{3} \log W_{\max}.
+  \end{equation}
+  \item For every point $P \in E_r(\QQ) \setminus \{O\}$,
+  \begin{equation}
+    \label{eq:ht-lower}
+    h(P) - \hhat_x(P) \le B_{\mathrm{elem}} := \frac{1}{3} \log\frac{1}{w_0} + \sum_{p \in S} \frac{e_p}{3} \log p.
+  \end{equation}
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Since $F_{\mathrm{dup}}, G_{\mathrm{dup}} \in \ZZ[X, Z]$ are homogeneous of degree~$4$, at every non-archimedean place~$v$ of~$K$ we have $\max(|F_{\mathrm{dup}}(X, Z)|_v, |G_{\mathrm{dup}}(X, Z)|_v) \le \max(|X|_v, |Z|_v)^4$, while at every archimedean place~$v$ the triangle inequality yields $\max(|F_{\mathrm{dup}}(X, Z)|_v, |G_{\mathrm{dup}}(X, Z)|_v) \le W_{\max} \max(|X|_v, |Z|_v)^4$. Hence $h(2P) - 4 h(P) \le \log W_{\max}$; telescoping $\hhat_x(P) - h(P) = \sum_{j=0}^\infty 4^{-(j+1)}(h(2^{j+1}P) - 4 h(2^j P))$ proves~\eqref{eq:ht-upper}.
+
+For~\eqref{eq:ht-lower}, let $P \in E_r(\QQ) \setminus \{O\}$ have reduced abscissa $x(P) = X/Z$ with $\gcd(X, Z) = 1$ and $Z \ge 1$. Since $E_r(\QQ)[2] = \{O\}$, $G_{\mathrm{dup}}(X, Z) \neq 0$, and
+\[
+  4 h(P) - h(2P) = -\log W_\infty(X/Z) + \log \gcd\bigl(|F_{\mathrm{dup}}(X, Z)|,\, |G_{\mathrm{dup}}(X, Z)|\bigr).
+\]
+At the archimedean place, we certify the strict inequality $W_\infty(x) > w_0$ for \emph{every} $x \in \RR \cup \{\infty\}$ as follows. At $x = \infty$, $W_\infty(\infty) = 1 > w_0$, and direct evaluation checks $W_\infty(\pm 1) > w_0$. On each of the two charts $|x| < 1$ (with $\mathrm{cut}(x) = w_0$) and $|x| > 1$ (with $\mathrm{cut}(x) = w_0 x^4$), exact symbolic computation verifies that all four threshold polynomials $F_{\mathrm{dup}}(x, 1) \pm \mathrm{cut}(x)$ and $G_{\mathrm{dup}}(x, 1) \pm \mathrm{cut}(x)$ are squarefree, that all four pairwise resultants between an $F_{\mathrm{dup}}$-threshold and a $G_{\mathrm{dup}}$-threshold polynomial are nonzero, and that exact real-root isolation (\texttt{sympy.polys.polytools.intervals}) partitions all real roots of $\{x^2 - 1, f_r, F_{\mathrm{dup}} \pm \mathrm{cut}, G_{\mathrm{dup}} \pm \mathrm{cut}\}$ into strictly disjoint rational intervals. Checking $\max(|F_{\mathrm{dup}}(t, 1)|, |G_{\mathrm{dup}}(t, 1)|) > \mathrm{cut}(t)$ at a rational sample point in every complementary open interval proves $W_\infty(x) > w_0$ on the open intervals; simplicity of each threshold root forces its polynomial to cross the threshold there. The other absolute value must therefore be at least the threshold by continuity, and the nonzero cross-resultant excludes equality. Thus whenever $|F_{\mathrm{dup}}| = \mathrm{cut}$ we have $|G_{\mathrm{dup}}| > \mathrm{cut}$ and vice versa, so $W_\infty(x) > w_0$ holds everywhere on $\RR \cup \{\infty\}$.
+
+At finite primes~$p$, if $p \mid Z$ then $p \nmid X$ and $F_{\mathrm{dup}}(X, Z) \equiv X^4 \not\equiv 0 \pmod{p}$, giving cancellation valuation~$0$. If $p \nmid Z$, set $u = X Z^{-1} \in \ZZ_p$. Symbolic computation confirms $\Res_x(F_{\mathrm{dup}}(x, 1), G_{\mathrm{dup}}(x, 1)) = \Delta^2$ for all four curves, so no prime $p \nmid \Delta$ can divide both $F_{\mathrm{dup}}(u, 1)$ and $G_{\mathrm{dup}}(u, 1)$. For each odd bad prime $p \ge 7$, Table~\ref{tab:models} shows $v_p(\Delta) = 1$. If $p$ divided both $F_{\mathrm{dup}}(u, 1)$ and $G_{\mathrm{dup}}(u, 1) = 4 f_r(u)$, then $p \mid f_r(u)$ and $p \mid f_r'(u)$; since $P \in E_r(\QQ)$ implies $f_r(u) = y_u^2$ has even $p$-adic valuation, we would have $p^2 \mid f_r(u)$. Expanding $f_r(u + T) = c_0 + c_1 T + c_2 T^2 + T^3$ with $p^2 \mid c_0$ and $p \mid c_1$ makes its discriminant $\Delta/16 = -4 c_1^3 - 27 c_0^2 + c_1^2 c_2^2 + 18 c_0 c_1 c_2 - 4 c_0 c_2^3$ divisible by $p^2$, contradicting $v_p(\Delta) = 1$. Thus $e_p = 0$ for all odd $p \ge 7$. Finally, for $p \in S \cap \{2, 3, 5\}$, exhaustive evaluation over all residues $u \in \ZZ/p^{v_p(\Delta)+1}\ZZ$ proves $\min(v_p(F_{\mathrm{dup}}(u, 1)), v_p(G_{\mathrm{dup}}(u, 1))) \le e_p$ unconditionally on $\ZZ_p$ (with $e_p < v_p(\Delta) + 1$). Telescoping $h(P) - \hhat_x(P) = \sum_{j=0}^\infty 4^{-(j+1)}(4 h(2^j P) - h(2^{j+1} P))$ yields~\eqref{eq:ht-lower}.
+\end{proof}
+
+\subsection{Regulators, spectral lower bounds, closed-box search, and saturation}
+\label{subsec:saturation}
+
+By Proposition~\ref{prop:elem-height}, setting $M_{\mathrm{err}} = \max(B_{\mathrm{elem}}, \frac{1}{3}\log W_{\max})$ ensures that for every $P \in E_r(\QQ) \setminus \{O\}$ and every integer $j \ge 1$, exact $j$-fold homogeneous doubling yields the rigorous interval enclosure
+\begin{equation}
+  \label{eq:doubling-enclosure}
+  \hhat_x(P) \in \frac{h(x(2^j P)) + [-M_{\mathrm{err}},\, M_{\mathrm{err}}]}{4^j}.
+\end{equation}
+Using $j = 7$ exact integer doublings for the generators $P_1, P_2, P_3$ and their pairwise sums $P_i + P_j$, we form a $60$-digit interval enclosure of the $3 \times 3$ height-pairing matrix $M_{\mathrm{ht}} = \bigl(\langle P_i, P_j \rangle\bigr)$, where $\langle P_i, P_j \rangle = \frac{1}{2}(\hhat_x(P_i + P_j) - \hhat_x(P_i) - \hhat_x(P_j))$, and of the determinant $R_E = \det(M_{\mathrm{ht}})$ of the generator lattice. All logarithms in~\eqref{eq:doubling-enclosure} and in $B_{\mathrm{elem}}$ are evaluated via the certified \texttt{Decimal} backend described in Section~\ref{subsec:interval-backend}.
+
+To certify a strict lower bound $\lambda_{\min}(M_{\mathrm{ht}}) > \lambda_{\mathrm{spec}}$ on the smallest eigenvalue of $M_{\mathrm{ht}}$, we apply Sylvester's criterion in interval arithmetic to $M_{\mathrm{ht}} - \lambda_{\mathrm{spec}} I_3$, verifying that all three leading principal minors are strictly positive. This certifies $\lambda_{\min} > 0.455, 0.604, 0.597, 0.596$ for $r = 2/1, 5/1, 5/2, 10/1$, respectively.
+
+Next, choose a target height cutoff $\lambda_0 = 0.45$ for $r = 2/1$ and $\lambda_0 = 0.60$ for $r \in \{5/1, 5/2, 10/1\}$, and let $H_{\mathrm{box}} = \lfloor \exp(B_{\mathrm{elem}} + \lambda_0) \rfloor + 1$ (certified in interval arithmetic so that $\exp(B_{\mathrm{elem}} + \lambda_0) < H_{\mathrm{box}}$). Any point $P \in E_r(\QQ) \setminus \{O\}$ with $\hhat_x(P) \le \lambda_0$ satisfies $h(x(P)) \le \lambda_0 + B_{\mathrm{elem}} < \log H_{\mathrm{box}}$, so its reduced abscissa $x(P) = u/d^2$ ($d \ge 1$, $\gcd(u, d) = 1$) satisfies $1 \le d \le \lfloor\sqrt{H_{\mathrm{box}}}\rfloor$ and $|u| \le H_{\mathrm{box}}$. Exhaustive enumeration of every such pair $(u, d)$ with $u^3 + a_2 u^2 d^2 + a_4 u d^4 + a_6 d^6$ a square, followed by $5$-fold exact doubling via~\eqref{eq:doubling-enclosure}, verifies that every non-identity rational point in the box satisfies $\hhat_x(P) > \lambda_0$ strictly (Table~\ref{tab:heights}).
+
+Let $I = [E_r(\QQ) : \langle P_1, P_2, P_3 \rangle]$ be the index of the subgroup generated by $P_1, P_2, P_3$. By Siksek's bound~\cite[Theorem~3.1]{Siksek1995} with the rank-$3$ Hermite constant $\gamma_3 = 2^{1/3}$ and trivial torsion,
+\[
+  I^2 \le \frac{\gamma_3^3 R_E}{\lambda_0^3} = \frac{2 R_E}{\lambda_0^3}.
+\]
+In $60$-digit interval arithmetic, all four curves satisfy $2 R_E < 16 \lambda_0^3$ (with $\sqrt{2 R_E / \lambda_0^3}$ lying inside $[3.2130, 3.7453]$), so the integer index satisfies $I \le 3$. For every prime $p \in \{2, 3, 5, 7, 11\}$ (strictly covering the required primes $p \in \{2, 3\}$), we select six good primes $\ell$ with $p \parallel \#E_r(\FF_\ell)$, reduce $P_1, P_2, P_3$ modulo~$\ell$, multiply by $\#E_r(\FF_\ell)/p$ to project onto the cyclic $p$-torsion quotient, and verify that the resulting $6 \times 3$ discrete-logarithm matrix over $\FF_p$ has full rank~$3$. Thus $p \nmid I$ for all $p \le 11$, proving $I = 1$.
+
+\begin{proposition}
+\label{prop:mw-basis}
+For each $r \in \{2/1, 5/1, 5/2, 10/1\}$, the points $P_1, P_2, P_3$ in Table~\ref{tab:heights} form a $\ZZ$-basis of the Mordell--Weil group $E_r(\QQ) \cong \ZZ^3$, and the height-pairing matrix $M_{\mathrm{ht}}$ satisfies $n^T M_{\mathrm{ht}} n \ge \lambda_{\mathrm{spec}} \|n\|_2^2$ for all $n \in \ZZ^3$.
+\end{proposition}
+
+\begin{table}[ht]
+\centering
+\caption{Certified Mordell--Weil bases, first-principles height-difference bounds, closed-box searches, regulators, spectral bounds, and index bounds ($I_{\max} = 3$, $p$-saturated for $p \le 11$). All decimal bounds are rounded strictly outward.}
+\label{tab:heights}
+\scriptsize
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{@{}llllrrrrr@{}}
+\toprule
+$r$ & Basis $P_1, P_2, P_3$ & $w_0$ & $e_p$ ($p \in S$) & $B_{\mathrm{elem}} \le$ & $H_{\mathrm{box}}$ & $\min \hhat_x \ge$ & $R_E$ enclosure & $\lambda_{\mathrm{spec}}$ \\
+\midrule
+$2/1$  & $(5,6), (-1,18), (-7,18)$      & $0.168$  & $4, 2, 0, 0$ & $2.2513$ & $15$  & $0.4880$ & $[0.494166, 0.495491]$ & $0.455$ \\
+$5/1$  & $(12,60), (-18,90), (22,90)$   & $0.102$  & $6, 2, 2, 0$ & $3.9526$ & $95$  & $0.6434$ & $[1.153133, 1.156409]$ & $0.604$ \\
+$5/2$  & $(23,90), (-7,210), (-37,210)$ & $0.0517$ & $4, 4, 2, 0$ & $4.4495$ & $156$ & $0.6242$ & $[1.114982, 1.118067]$ & $0.597$ \\
+$10/1$ & $(23,270), (-37,330), (-7,330)$& $0.0472$ & $4, 6, 2, 0$ & $5.2122$ & $335$ & $0.6724$ & $[1.510053, 1.514909]$ & $0.596$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The outward-rounded enclosures for $\sqrt{2 R_E / \lambda_0^3}$ are $[3.2933, 3.2978]$ ($r = 2/1$), $[3.2675, 3.2723]$ ($r = 5/1$), $[3.2130, 3.2176]$ ($r = 5/2$), and $[3.7392, 3.7453]$ ($r = 10/1$). The upper height-difference constants $\frac{1}{3}\log W_{\max}$ satisfy $\frac{1}{3}\log W_{\max} \le 2.9737, 4.1434, 4.9486, 4.9781$ for $W_{\max} = 7488, 250225, 2801808, 3061008$, respectively.
+
+% ==============================================================================
+\section{Elliptic Logarithms and Interval LLL Reduction}
+\label{sec:ellog}
+% ==============================================================================
+
+We now apply the elliptic logarithm method of Stroeker--Tzanakis~\cite{StroekerTzanakis1994} and Gebel--Peth\H{o}--Zimmer~\cite{GebelPethoZimmer1994} to determine all integral points $(U, V) \in C_{a/b}(\ZZ)$ with $|U| \ge 1000$, complementing an exact small-box search on $|U| \le 5000$.
+
+\subsection{Invariant differential and two-tail exponential upper bound}
+\label{subsec:twotail}
+
+Let $\rho = (a/b)^{1/3} > 1$ be the unique real cube root of $a/b$. In $\mathbb{P}^2$, the homogenized cubic $b(V - Z)(V - 9Z)(V - 25Z) = a(U - Z)(U - 9Z)(U - 25Z)$ has a unique real point at infinity, $[U : V : Z] = [1 : \rho : 0]$ (the other two points at infinity being complex conjugates). Under the birational map $\varphi_r$, both branches $U \to +\infty$ and $U \to -\infty$ of $C_{a/b}(\RR)$ approach the same point $P_\infty = (x_\infty, y_\infty) \in E_r(\QQ(\rho))$ given by
+\[
+  x_\infty = \lim_{U \to \pm\infty} \frac{P_x(U, \rho U)}{(1 - \rho)^2 U^2}, \qquad
+  y_\infty = \lim_{U \to \pm\infty} \frac{P_y(U, \rho U)}{(1 - \rho)^3 U^3}.
+\]
+In the function field $\QQ(C_{a/b}) = \QQ(U, V)/(b F(V) - a F(U))$, exact polynomial division verifies the invariant differential identity
+\begin{equation}
+  \label{eq:diff-id}
+  \varphi_r^*\!\left(\frac{dx}{2y}\right) = \frac{8\, dU}{b F'(V)}
+  = \frac{8\, dU}{b (3 V^2 - 70 V + 259)}
+\end{equation}
+identically on all four curves (remainder zero modulo $b F(V) - a F(U)$).
+
+\begin{lemma}[Two-tail estimates]
+\label{lem:twotail}
+Let $(U, V) \in C_{a/b}(\ZZ)$ satisfy $|U| \ge 1000$, and write $P = \varphi_r(U, V) = n_1 P_1 + n_2 P_2 + n_3 P_3 \in E_r(\QQ)$ with $N = \max(|n_1|, |n_2|, |n_3|)$. Let $\omega_R = \int_{e_1}^\infty \frac{dx}{\sqrt{f_r(x)}}$ be the real period of $E_r$, and for $Q \in E_r(\RR)$ let $u(Q) \in [0, \omega_R)$ be its normalized elliptic logarithm. Then there exists an integer $m \in \ZZ$ such that the linear form
+\begin{equation}
+  \label{eq:linform}
+  L = n_1 u(P_1) + n_2 u(P_2) + n_3 u(P_3) - u(P_\infty) + m \omega_R
+\end{equation}
+satisfies $L \neq 0$ and
+\begin{equation}
+  \label{eq:L-exp-ub}
+  |L| \le C_{\exp} \exp\!\left(-\frac{\lambda_{\mathrm{spec}}}{2} N^2\right),
+  \qquad
+  C_{\exp} = \frac{80}{28\, b \rho^2} \sqrt{K_x W_{\max}^{1/3}},
+\end{equation}
+where $K_x = \max\bigl(\sum_{(i,j)} |c_{i,j}| v_r^j 1000^{i+j-2},\, (1 + v_r)^2\bigr)$, $v_r = \rho + \frac{1}{20}$, and $P_x(U, V) = \sum c_{i,j} U^i V^j$.
+\end{lemma}
+
+\begin{proof}
+Observe that $F(z) - (z - 13)^3 = 4 z^2 - 248 z + 1972$ and $(z - 11)^3 - F(z) = 2 z^2 + 104 z - 1106$ are quadratics with positive leading coefficients, vertices at $z = 31$ and $z = -26$ inside $(-1000, 1000)$, and strictly positive values at $z = \pm 1000$. Therefore
+\begin{equation}
+  \label{eq:F-sandwich}
+  (z - 13)^3 < F(z) < (z - 11)^3 \qquad \text{for all } z \in \RR \text{ with } |z| \ge 1000.
+\end{equation}
+For $|U| \ge 1000$, we have $|F(U)| > 987^3$, while for $|v| \le 1000$ we have $|F(v)| \le 1001 \cdot 1009 \cdot 1025$. Since $a/b \ge 2$ and $2 \cdot 987^3 = 1{,}923{,}009{,}606 > 1{,}035{,}259{,}225 = 1001 \cdot 1009 \cdot 1025$, any real point $(U, V)$ on $C_{a/b}$ with $|U| \ge 1000$ automatically satisfies $|V| > 1000$ and $\operatorname{sgn}(V) = \operatorname{sgn}(U)$. Applying~\eqref{eq:F-sandwich} to both $U$ and $V$ and taking real cube roots gives
+\[
+  11 - 13 \rho < V - \rho U < 13 - 11 \rho.
+\]
+For all four values of $\rho \in [2^{1/3}, 10^{1/3}]$, we have $(13\rho - 11)/(1000\rho) < 0.01$ and $0.01 \rho < 1/20$, so
+\[
+  0.99 \rho |U| < |V| < 1.01 \rho |U| < v_r |U|.
+\]
+In particular, along the entire real tail from $(U, V)$ to $[1 : \rho : 0]$ (increasing $u \to +\infty$ if $U \ge 1000$, decreasing $u \to -\infty$ if $U \le -1000$), we have $|v(u)| > 0.99 \rho \cdot 1000 > 1200$, so
+\[
+  F'(v) = 3 v^2 - 70 v + 259 \ge v^2 \!\left(3 - \frac{70}{1200}\right)
+  > 0.99^2 \!\left(3 - \frac{70}{1200}\right) \rho^2 u^2 > 2.8 \rho^2 u^2.
+\]
+Integrating~\eqref{eq:diff-id} along the tail to $P_\infty$ yields an integer $m$ such that
+\[
+  |L| = \left|\int_U^{\pm\infty} \frac{8\, du}{b F'(v(u))}\right|
+  \le \int_{|U|}^\infty \frac{8\, du}{2.8\, b \rho^2 u^2}
+  = \frac{80}{28\, b \rho^2 |U|}.
+\]
+
+Because $P_x(U, V) \in \ZZ[U, V]$ has total degree~$2$, each monomial satisfies $|c_{i,j} U^i V^j| \le |c_{i,j}| v_r^j 1000^{i+j-2} U^2$, while $(U - V)^2 \le (1 + v_r)^2 U^2$. As $x(P) = P_x(U, V)/(U - V)^2$ with $U, V \in \ZZ$, we obtain $H(x(P)) \le K_x U^2$, hence $h(P) \le \log K_x + 2 \log |U|$. Combining this with~\eqref{eq:ht-upper} and Proposition~\ref{prop:mw-basis} gives
+\[
+  \lambda_{\mathrm{spec}} N^2 \le \hhat_x(P) \le \log K_x + \frac{1}{3} \log W_{\max} + 2 \log |U|,
+\]
+so $|U|^{-1} \le \sqrt{K_x W_{\max}^{1/3}} \exp(-\frac{1}{2}\lambda_{\mathrm{spec}} N^2)$, establishing~\eqref{eq:L-exp-ub}.
+
+Finally, $L = 0$ would force $P_\infty = n_1 P_1 + n_2 P_2 + n_3 P_3 \in E_r(\QQ)$. However, the monic minimal polynomial of $x_\infty$ over~$\QQ$ (computed via the resultant with $b \rho^3 - a$ and listed in Table~\ref{tab:david}) is irreducible of degree~$3$ in all four cases, so $x_\infty \notin \QQ$ and $L \neq 0$.
+\end{proof}
+
+\subsection{Verification of David's Theorem~2.1}
+\label{subsec:david}
+
+To obtain an explicit initial upper bound on $N$, we apply Sinnou David's lower bound for linear forms in elliptic logarithms~\cite[Theorem~2.1, p.~10]{David1995} (see also~\cite[Theorem~VI.2]{Smart1998}) to the $k = 5$ elliptic logarithms $u(P_1), u(P_2), u(P_3), u(P_\infty), \omega_R$ (where $\omega_R$ corresponds to the identity $O \in E_r(\QQ)$) attached to points over the cubic field $K_\infty = \QQ(\rho)$ of degree $D = 3$.
+
+Passing to the short Weierstrass model $Y^2 = 4 X^3 - g_2 X - g_3$ via $X = x + a_2/3$, $Y = 2y$ gives $g_2 = c_4 / 12$, $g_3 = c_6 / 216$, and $j = c_4^3 / \Delta$. David's projective canonical height is $\hhat_{\mathrm{Dav}}(Q) = 3 \hhat_{\mathrm{Silv}}(Q) = \frac{3}{2} \hhat_x(Q)$, which is invariant under isomorphism. Because $f_r(x)$ has one real root $e_1$ and a complex conjugate pair $\alpha \pm i \beta$ ($\beta > 0$), the period lattice $\Lambda$ of $E_r$ is rhombic, generated by $\omega_R$ and $\frac{1}{2}\omega_R + i \omega_I$, where
+\[
+  \omega_R = 2 R_F(0,\, e_1 - \alpha + i\beta,\, e_1 - \alpha - i\beta), \qquad
+  \omega_I = R_F(0,\, \alpha - e_1 + i\beta,\, \alpha - e_1 - i\beta),
+\]
+in terms of Carlson's symmetric elliptic integral $R_F$~\cite{Carlson1995}. The quantity $|\omega_1|^2 \operatorname{Im}(\tau) = \Area(\Lambda) = \omega_R \omega_I$ appearing in David's period condition is $\mathrm{SL}_2(\ZZ)$-invariant, so it equals the value in a fundamental-domain basis $(\omega_1, \omega_2)$ directly.
+
+We choose uniform parameters $h = 22$, $\log V_i = 55$ ($1 \le i \le 5$), $E = e$, and $B = 4N$, and verify all hypotheses of~\cite[Theorem~2.1]{David1995} directly in $580$-digit interval arithmetic (Table~\ref{tab:david}):
+\begin{enumerate}[leftmargin=2em]
+  \item \emph{Curve height:} $h_E = \max(1, h(1, g_2, g_3), h(j)) < 22 = h$ for all four curves.
+  \item \emph{Point heights:} For the basis points, $h(x(P_i)) \le \log(\max_i |x(P_i)|)$, so~\eqref{eq:ht-upper} gives $\hhat_{\mathrm{Dav}}(P_i) \le \frac{3}{2}(\log(\max_i |x(P_i)|) + \frac{1}{3}\log W_{\max}) < 13 < 22 < \log V_i$. For $P_\infty$, the monic cubic minimal polynomial $X^3 + c_2 X^2 + c_1 X + c_0 \in \ZZ[X]$ of $x_\infty$ satisfies $|c_0| > 1 + |c_1| + |c_2|$ in all four cases (Table~\ref{tab:david}); by Cauchy's root bound, every complex conjugate of $x_\infty$ has modulus strictly greater than~$1$, so $h(x_\infty) = \frac{1}{3}\log|c_0|$ identically, and~\eqref{eq:ht-upper} gives $\hhat_{\mathrm{Dav}}(P_\infty) \le \frac{3}{2}(\frac{1}{3}\log|c_0| + \frac{1}{3}\log W_{\max}) < 15 < 22 < \log V_i$. For $O$, $\hhat_{\mathrm{Dav}}(O) = 0$.
+  \item \emph{Period-area condition:} Since every logarithm satisfies $|u_i| \le \omega_R$, we verify both the standard condition $3\pi \omega_R^2 / (D \Area(\Lambda)) < 22$ and even the conservative undivided form $3\pi \omega_R^2 / \Area(\Lambda) < 55 = \log V_i$.
+  \item \emph{Coefficient and size bounds:} For $N \ge N_0$ (with $N_0 = 10^{102}$ for $r \in \{2/1, 5/1\}$ and $N_0 = 10^{103}$ for $r \in \{5/2, 10/1\}$), interval verification confirms $\frac{1}{2}\lambda_{\mathrm{spec}} N_0^2 > \log(2 C_{\exp}/\omega_R)$, so $|L| < \frac{1}{2}\omega_R$; since $u(P_i), u(P_\infty) \in (0, \omega_R)$, this implies $|m| \le 3N + 1 \le 4N = B$. Furthermore, $\log B = \log(4N) > 236 > \max(e h, \log V_i) = 22 e$.
+\end{enumerate}
+
+By David's Theorem~2.1 with $k = 5, D = 3, E = e$, any solution with $N \ge N_0$ must satisfy
+\[
+  -\log|L| \le C_{\mathrm{Dav}}\, D^{12} \bigl(\log B + \log(D E)\bigr)
+  \bigl(\log\log B + h + \log(D E)\bigr)^6 (\log V)^5 =: \mathrm{RHS}_{\mathrm{Dav}}(N),
+\]
+where $C_{\mathrm{Dav}} = 2.9 \cdot 10^{36} \cdot 4^{50} \cdot 6^{107.3}$. Comparing with~\eqref{eq:L-exp-ub} yields
+\begin{equation}
+  \label{eq:david-compare}
+  \frac{\frac{1}{2}\lambda_{\mathrm{spec}} N^2 - \log C_{\exp}}{\mathrm{RHS}_{\mathrm{Dav}}(N)} \le 1.
+\end{equation}
+At $N = N_0$, interval evaluation proves that the left-hand side of~\eqref{eq:david-compare} exceeds $4.6444 \times 10^{27}$ on all four curves (Table~\ref{tab:david}). For all $N \ge N_0$, writing $L_N = \log N \ge 200$ and $\ln B = L_N + \log 4$, the logarithmic derivative of $N^2 / \mathrm{RHS}_{\mathrm{Dav}}(N)$ with respect to $L_N$ is
+\[
+  2 - \frac{1}{\ln B + \log(3e)} - \frac{6}{\ln B\,(\log(\ln B) + 22 + \log(3e))} > 1.99 > 0,
+\]
+and subtracting the positive constant $\log C_{\exp}$ from the numerator $\frac{1}{2}\lambda_{\mathrm{spec}} N^2$ only increases its logarithmic derivative. Hence the ratio in~\eqref{eq:david-compare} is strictly increasing for all $N \ge N_0$, proving unconditionally that $N < N_0$.
+
+\begin{table}[ht]
+\centering
+\caption{Verification of all hypotheses of David's Theorem~2.1 ($k = 5, D = 3, h = 22, \log V_i = 55, E = e$). Column~2 lists $(c_2, c_1, c_0)$ for the irreducible monic minimal polynomial $X^3 + c_2 X^2 + c_1 X + c_0$ of $x_\infty$. Upper bounds are rounded upward; ratio lower bounds are rounded downward.}
+\label{tab:david}
+\scriptsize
+\setlength{\tabcolsep}{2.8pt}
+\begin{tabular}{@{}llrrrrrrrl@{}}
+\toprule
+$r$ & $(c_2, c_1, c_0)$ of $x_\infty$ & $h_E \le$ & $\hhat_{\mathrm{Dav}}(P_i) \le$ & $\hhat_{\mathrm{Dav}}(P_\infty) \le$ & $\frac{3\pi\omega_R^2}{3\Area} \le$ & $\frac{3\pi\omega_R^2}{\Area} \le$ & $C_{\exp} \le$ & $N_0$ & Ratio $\ge$ \\
+\midrule
+$2/1$  & $(-51, 435, -1889)$       & $18.6070$ & $7.3794$  & $8.2325$  & $17.1083$ & $51.3249$ & $45.0445$  & $10^{102}$ & $4.6444 \times 10^{27}$ \\
+$5/1$  & $(-126, 2592, -101088)$   & $16.2807$ & $10.8517$ & $11.9770$ & $13.9391$ & $41.8171$ & $113.2132$ & $10^{102}$ & $6.1654 \times 10^{27}$ \\
+$5/2$  & $(-249, 9867, -301787)$   & $21.8259$ & $12.8393$ & $13.7317$ & $16.0252$ & $48.0754$ & $131.8055$ & $10^{103}$ & $6.0238 \times 10^{29}$ \\
+$10/1$ & $(-249, 9867, -1856987)$  & $21.8259$ & $12.8836$ & $14.6844$ & $12.7694$ & $38.3081$ & $212.6105$ & $10^{103}$ & $6.0137 \times 10^{29}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Certified interval backend, Carlson \texorpdfstring{$R_F$}{RF}, and dual-basis LLL reduction}
+\label{subsec:interval-backend}
+
+To eliminate any reliance on heuristic guard-bit error estimates for transcendental functions in \texttt{mpmath}, our certification code contains zero direct calls to \texttt{mpmath.iv.log}, \texttt{mpmath.iv.exp}, or \texttt{mpmath.iv.pi}. Instead, algebraic operations and square roots use exact directed dyadic arithmetic in \texttt{mpmath.iv} (at $60$-digit precision in Sections~\ref{sec:descent}--\ref{sec:heights} and $580$-digit precision in Section~\ref{sec:ellog}), while all transcendental evaluations are certified as follows:
+\begin{itemize}[leftmargin=2em]
+  \item \emph{Certified \texttt{Decimal} logarithms and exponentials:} Every dyadic endpoint $(-1)^s m \cdot 2^e$ of an interval $[a, b]$ is converted to Python's \texttt{decimal.Decimal} at working precision $\mathrm{dps} + 40$ ($100$ or $620$ digits) via a single exact directed division (\texttt{ROUND\_FLOOR} for~$a$, \texttt{ROUND\_CEILING} for~$b$). We evaluate \texttt{Decimal.ln()} or \texttt{Decimal.exp()} (accurate to strictly less than $1$~ulp under the IBM General Decimal Arithmetic Specification), apply $2$~ulps of outward padding via \texttt{next\_minus} / \texttt{next\_plus}, and convert back to \texttt{mpmath.iv} through exact \texttt{fractions.Fraction} and directed integer division. Across the entire run, all $177$ logarithms and $16$ exponentials pass through this backend.
+  \item \emph{Rational $\pi$ enclosure:} Every occurrence of $\pi$ uses the classical rational bracket $333/106 < \pi < 355/113$.
+  \item \emph{Root brackets and Carlson $R_F$:} The real roots $e_1$ of $f_r(x)$ and $\rho$ of $b x^3 - a$ are bracketed by exact integer bisection to width $10^{-490}$, verifying strict sign changes at the integer endpoints. For $A \ge 0$, $B \in \RR$, $C > 0$, Carlson's integral $R_F(A, B + iC, B - iC) = \frac{1}{2}\int_0^\infty \bigl((t+A)((t+B)^2 + C^2)\bigr)^{-1/2}\,dt$ is enclosed by $775$ outward-interval duplication steps:
+  \[
+    M = \sqrt{B^2 + C^2}, \quad
+    \lambda = 2\sqrt{A}\sqrt{(M + B)/2} + M, \quad
+    (A, B, C) \leftarrow \!\left(\frac{A + \lambda}{4},\, \frac{B + \lambda}{4},\, \frac{C}{4}\right),
+  \]
+  followed by verifying $L = \min(A_{\mathrm{lo}}, B_{\mathrm{lo}}) > 0$, setting $H = \max(A_{\mathrm{hi}}, (B + |C|)_{\mathrm{hi}})$, and taking the exact integral comparison enclosure $[1/\sqrt{H},\, 1/\sqrt{L}]$. (As an independent consistency check, we verify the elliptic-logarithm group law $u(P_1) + u(P_2) \equiv u(P_1 + P_2) \pmod{\omega_R}$ to accuracy $< 10^{-450}$ on all four curves.)
+\end{itemize}
+
+To reduce $N < N_0$ to a small bound, write $\tilde{u}_j = u(P_j)/\omega_R \in (0, 1)$ ($j = 1, 2, 3$) and $\tilde{u}_\infty = u(P_\infty)/\omega_R \in (0, 1)$. For a chosen scaling integer $C = 10^{c_e}$, we compute $r_j = \operatorname{nint}(C \tilde{u}_j)$ and certify in $580$-digit interval arithmetic that $|C \tilde{u}_j - r_j| < \frac{1}{2}$ (so the interval does not straddle a half-integer). Consider the lattice $\Lambda \subset \ZZ^4$ generated by the rows of
+\[
+  A_{\mathrm{orig}} =
+  \begin{pmatrix}
+    1 & 0 & 0 & r_1 \\
+    0 & 1 & 0 & r_2 \\
+    0 & 0 & 1 & r_3 \\
+    0 & 0 & 0 & C
+  \end{pmatrix}
+\]
+and the target column vector $Y = (0, 0, 0, r_\infty)^T$. Applying exact-rational LLL reduction~\cite{LLL1982} to $A_{\mathrm{orig}}$ yields a reduced integer matrix $M_{\mathrm{red}}$. Rather than trusting the reduction routine, we explicitly verify that $T = M_{\mathrm{red}} A_{\mathrm{orig}}^{-1}$ has integer entries and $|\det(T)| = 1$, proving $M_{\mathrm{red}}$ generates the exact same lattice~$\Lambda$. Setting $D = (M_{\mathrm{red}}^T)^{-1}$ (computed in exact rational arithmetic) with rows $d_0, d_1, d_2, d_3$, every lattice vector $v^T = M_{\mathrm{red}}^T k \in \Lambda$ ($k \in \ZZ^4$) satisfies $|d_j \cdot (v^T - Y)| = |k_j - (DY)_j| \ge \|(DY)_j\|_{\RR/\ZZ}$, so the Cauchy--Schwarz inequality gives the exact rational lower bound
+\[
+  \operatorname{dist}(Y, \Lambda)^2 \ge B_{\mathrm{dist}}^2 := \max_{0 \le j \le 3} \frac{\|(DY)_j\|_{\RR/\ZZ}^2}{\|d_j\|_2^2}.
+\]
+For $v^T - Y = (n_1, n_2, n_3, \Lambda_{\mathrm{int}})^T$ with $\Lambda_{\mathrm{int}} = n_1 r_1 + n_2 r_2 + n_3 r_3 - r_\infty + m C$ and $N \le N_{\mathrm{cur}}$, we have $3 N_{\mathrm{cur}}^2 + \Lambda_{\mathrm{int}}^2 \ge B_{\mathrm{dist}}^2$ and $|C L / \omega_R - \Lambda_{\mathrm{int}}| \le (3 N_{\mathrm{cur}} + 1)/2$. Whenever $\delta := \sqrt{B_{\mathrm{dist}}^2 - 3 N_{\mathrm{cur}}^2} - (3 N_{\mathrm{cur}} + 1)/2 > 0$, comparison with~\eqref{eq:L-exp-ub} yields the updated bound
+\[
+  N \le \sqrt{\frac{2}{\lambda_{\mathrm{spec}}} \log\!\left(\frac{C \cdot C_{\exp}}{\omega_R\, \delta}\right)},
+\]
+where the computed upper endpoint is strictly less than $N_{\mathrm{new}}+1$. Integrality then gives $N\le N_{\mathrm{new}}$. Table~\ref{tab:lll} records all four reduction rounds on each curve, yielding $N \le 10$ for $r = 2/1$ and $N \le 9$ for $r \in \{5/1, 5/2, 10/1\}$.
+
+\begin{table}[ht]
+\centering
+\caption{Certified four-round dual-basis LLL reduction for all four curves. Upper bounds $N_{\mathrm{ub}}$ are rounded strictly upward; SHA-256 prefixes identify the rounded integer input vectors $(r_1, r_2, r_3, r_\infty)$.}
+\label{tab:lll}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrlrlrlrl@{}}
+\toprule
+& \multicolumn{2}{c}{$r = 2/1$ ($N_0 = 10^{102}$)} & \multicolumn{2}{c}{$r = 5/1$ ($N_0 = 10^{102}$)} & \multicolumn{2}{c}{$r = 5/2$ ($N_0 = 10^{103}$)} & \multicolumn{2}{c}{$r = 10/1$ ($N_0 = 10^{103}$)} \\
+\cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7} \cmidrule(lr){8-9}
+Rd & $\log_{10} C$ & Bound $\to N_{\rm new}$ & $\log_{10} C$ & Bound $\to N_{\rm new}$ & $\log_{10} C$ & Bound $\to N_{\rm new}$ & $\log_{10} C$ & Bound $\to N_{\rm new}$ \\
+\midrule
+1 & $438$ & $57.7839 \to 57$ & $438$ & $50.2442 \to 50$ & $442$ & $50.7722 \to 50$ & $442$ & $50.8340 \to 50$ \\
+2 & $35$  & $16.7696 \to 16$ & $35$  & $14.7520 \to 14$ & $35$  & $14.9696 \to 14$ & $35$  & $14.9605 \to 14$ \\
+3 & $16$  & $11.7554 \to 11$ & $16$  & $10.4870 \to 10$ & $16$  & $10.6547 \to 10$ & $16$  & $10.7589 \to 10$ \\
+4 & $12$  & $10.3062 \to 10$ & $12$  & $9.4333 \to 9$   & $12$  & $9.5980 \to 9$   & $12$  & $9.5816 \to 9$ \\
+\midrule
+SHA & \multicolumn{2}{c}{\texttt{39376c4413a81144}} & \multicolumn{2}{c}{\texttt{3308787e1ecfadf5}} & \multicolumn{2}{c}{\texttt{6fc938a7731b7f1b}} & \multicolumn{2}{c}{\texttt{5c081d81c85aa60b}} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Filter-free enumeration and completion of the proofs}
+\label{subsec:enumeration}
+
+By Lemma~\ref{lem:twotail}, Proposition~\ref{prop:min-exc}, and Table~\ref{tab:lll}, every integral point $(U, V) \in C_{a/b}(\ZZ)$ satisfies either $|U| \le 5000$ or $\varphi_r(U, V) = n_1 P_1 + n_2 P_2 + n_3 P_3$ with $\max(|n_1|, |n_2|, |n_3|) \le N_{\mathrm{final}}$ (since all exceptional reverse-map branches either lie in $|U| \le 5000$ or produce non-integral points):
+\begin{enumerate}[leftmargin=2em]
+  \item \emph{Small-box search ($|U| \le 5000$):} Because $F'(V) = 3 V^2 - 70 V + 259$ satisfies $F'(0) = 259 > 0$, $F'(26) = 467 > 0$, and $F'(12) = -149 < 0$, both real roots of $F'(V)$ lie strictly inside $(0, 26)$, so $F(V)$ is strictly increasing on $(-\infty, 0]$ and on $[26, +\infty)$. For every integer $U \in [-5000, 5000]$ with $b \mid a F(U)$, setting $T = a F(U)/b$, we check all integers $V \in [0, 26]$ directly and solve $F(V) = T$ on $V \ge 27$ and $V \le -1$ by integer bisection.
+  \item \emph{Exhaustive Mordell--Weil box ($|n_i| \le N_{\mathrm{final}}$):} We compute $P = n_1 P_1 + n_2 P_2 + n_3 P_3$ in exact rational arithmetic for every triple in $[-N_{\mathrm{final}}, N_{\mathrm{final}}]^3$---$21^3 = 9261$ triples for $r = 2/1$ and $19^3 = 6859$ triples each for $r \in \{5/1, 5/2, 10/1\}$, totaling $29{,}838$ triples with no floating-point pre-filter---apply the exact inverse map of Section~\ref{subsec:birational}, and record all integral pairs $(U, V) \in \ZZ^2$.
+\end{enumerate}
+
+The union of the two searches produces the exact finite lists of Theorem~\ref{thm:cubic-int}, summarized in Table~\ref{tab:solutions}.
+
+\begin{table}[ht]
+\centering
+\caption{Complete set of integral points $(U, V) \in C_{a/b}(\ZZ)$ beyond the nine trivial pairs $\{1, 9, 25\}^2$, and induced length-six LCM collisions $(n, m)$ with $0 \le n < m$.}
+\label{tab:solutions}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrlll@{}}
+\toprule
+$r$ & Triples & Nontrivial $(U, V) \in C_{a/b}(\ZZ)$ & Odd-square test $(2n+7)^2, (2m+7)^2$ & Collisions $(n, m)$ \\
+\midrule
+$2/1$  & $9261$ & $(105, 129), (289, 361), (1089, 1369)$ & $105 \neq \square$;\; $(17^2, 19^2)$;\; $(33^2, 37^2)$ & $(5, 6),\; (13, 15)$ \\
+$5/1$  & $6859$ & $(64, 100)$                            & $(8^2, 10^2)$ (even squares)                            & none \\
+$5/2$  & $6859$ & $(169, 225)$                           & $(13^2, 15^2)$                                          & $(3, 4)$ \\
+$10/1$ & $6859$ & $(137, 281)$                           & $137 \neq \square$                                      & none \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{proof}[Proof of Theorem~\ref{thm:k6-classify} and Corollary~\ref{cor:erdos677-k6}]
+If $0 \le n < m$ satisfy $M(m, 6) = M(n, 6)$, then by Proposition~\ref{prop:cubic-reduction} the odd squares $U = (2n + 7)^2$ and $V = (2m + 7)^2$ satisfy $49 \le U < V$ and lie on one of the four curves $C_{a/b}$. By Theorem~\ref{thm:cubic-int} (Table~\ref{tab:solutions}), the only integral solutions with $U \ge 49$ whose coordinates are odd squares are $(289, 361) = (17^2, 19^2)$ and $(1089, 1369) = (33^2, 37^2)$ on $C_{2/1}$, and $(169, 225) = (13^2, 15^2)$ on $C_{5/2}$, corresponding to $(n, m) = (5, 6)$, $(13, 15)$, and $(3, 4)$. Direct evaluation confirms
+\begin{align*}
+  M(3, 6) &= M(4, 6) = 2520, \\
+  M(5, 6) &= M(6, 6) = 27720, \\
+  M(13, 6) &= M(15, 6) = 1627920.
+\end{align*}
+Since $m-n\in\{1,2\}$ for all three pairs, no pair satisfies $m \ge n + 6$, proving Corollary~\ref{cor:erdos677-k6}.
+\end{proof}
+
+% ==============================================================================
+\section{Formal Verification and Reproducibility}
+\label{sec:repro}
+% ==============================================================================
+
+The verification files are available at\par\noindent\url{https://github.com/omk0930/erdos677_k6_classification}.\par\noindent The associated Zenodo DOI is \href{https://doi.org/10.5281/zenodo.24836249}{\texttt{10.5281/zenodo.24836249}}.
+
+
+\subsection{Lean 4 formalization of the algebraic reduction}
+\label{subsec:lean}
+
+The reduction of Erd\H{o}s Problem~677 for $k = 6$ to the four cubic curves and the classification bridge are formalized in \texttt{LengthSixReduction.lean} under the pinned toolchain:
+\begin{itemize}[leftmargin=2em]
+  \item Lean~\texttt{4.35.0-rc2}, commit \texttt{\small 11acb17ec6b07a8f9e9173e6845197929540936b};
+  \item Mathlib4, commit \texttt{\small 065356127b1dc0016f66b7283ce0ce2c4055aa55}.
+\end{itemize}
+Against the unmodified official definition \texttt{Finset.lcmInterval}, the module verifies the following eight theorems with zero warnings, zero errors, zero occurrences of \texttt{sorryAx}, and standard axiom footprint \texttt{[propext, Classical.choice, Quot.sound]}:
+\begin{itemize}[leftmargin=2em]
+  \item {\footnotesize\texttt{lcmInterval\_six\_exact}} and {\footnotesize\texttt{lcmInterval\_six\_eq\_implies\_cubic}} (Propositions~\ref{prop:mod20} and~\ref{prop:cubic-reduction});
+  \item {\footnotesize\texttt{weierstrass\_map\_r2}}, {\footnotesize\texttt{weierstrass\_map\_r5}}, {\footnotesize\texttt{weierstrass\_map\_r5\_2}}, and {\footnotesize\texttt{weierstrass\_map\_r10}} (the four exact polynomial birational identities of Section~\ref{subsec:birational});
+  \item {\footnotesize\texttt{erdos677\_k6\_classify\_of\_integral\_lists}} and {\footnotesize\texttt{erdos677\_k6\_of\_integral\_lists}} (Theorem~\ref{thm:k6-classify} and Corollary~\ref{cor:erdos677-k6}, conditional on the proposition {\footnotesize\texttt{CubicIntegralClassificationSix}} asserting the nontrivial $49 \le U < V$ integral-point lists of Theorem~\ref{thm:cubic-int}).
+\end{itemize}
+As noted in Remark~\ref{rem:lean-scope}, the full $\ZZ^2$ integral-point classification of Theorem~\ref{thm:cubic-int} (Sections~\ref{sec:descent}--\ref{sec:ellog}) is verified externally to Lean by the self-contained Python certification script.
+
+\subsection{Reproduction instructions}
+\label{subsec:reproduce}
+
+The complete verification was executed on Windows using Python~3.11.5 with SymPy~1.13.1, mpmath~1.3.0, and NumPy~1.26.4. From the archived workspace root:
+\begin{enumerate}[leftmargin=2em]
+  \item Run \texttt{python -X utf8 certify\_k6\_complete.py} to execute all stages of Sections~\ref{sec:reduction}--\ref{sec:ellog} from scratch and regenerate the self-contained JSON certificate \texttt{k6-complete-certificate.json}, including all outward-rounded bounds, transcendental backend counts ($177$ logarithms, $16$ exponentials), LLL input SHA-256 digests, and complete $\ZZ^2$ solution lists.
+  \item Run \texttt{python -X utf8 verify\_all\_lean.py} to check the pinned Lean~4 and Mathlib4 commits, compile \texttt{LengthSixReduction.lean} together with its supporting modules, verify the absence of \texttt{sorryAx} and forbidden dependencies, and write \texttt{lean-full-verify.log}.
+\end{enumerate}
+
+\section*{Acknowledgments}
+The author designed the proof strategy, computational certification pipeline, and Lean~4 formalization, and takes full responsibility for all mathematical content and conclusions. Automated coding and writing tools were used solely to assist with routine implementation, debugging, and English language editing; every mathematical argument, outward interval bound, and Lean~4 theorem was independently verified by deterministic execution of the archived verification scripts.
+
+\bibliographystyle{amsplain}
+\bibliography{references}
+
+\end{document}
