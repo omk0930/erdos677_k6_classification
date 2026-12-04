@@ -5,7 +5,7 @@
 
 ## Overview
 
-Let $M(n, 6) = \operatorname{lcm}(n+1, n+2, n+3, n+4, n+5, n+6)$. This repository contains the manuscript, unconditional computational certificate, and Lean 4 formalization proving that for integers $0 \le n < m$,
+Let $M(n, 6) = \mathrm{lcm}(n+1, n+2, n+3, n+4, n+5, n+6)$. This repository contains the manuscript, unconditional computational certificate, and Lean 4 formalization proving that for integers $0 \le n < m$,
 
 $$M(m, 6) = M(n, 6) \iff (n, m) \in \{(3, 4),\, (5, 6),\, (13, 15)\}.$$
 
